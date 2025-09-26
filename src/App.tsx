@@ -1,30 +1,52 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 
-import { Button } from '@mui/material';
-import type { Student } from './features/students/types';
-import StudentForm from './features/students/StudentForm';
-import StudentList from './features/students/StudentList';
-import StudentSearchSortFilter from './features/students/StudentSearchSortFilter';
+import { Button } from "@mui/material";
+import StudentForm from "./features/students/StudentForm";
+import StudentList from "./features/students/StudentList";
+import StudentSearchSortFilter from "./features/students/StudentSearchSortFilter";
+import type { Student } from "./types/student.type";
+import { useAppDispatch, useAppSelector } from "./redux/hooks/index.hook";
+import {
+  addStudent,
+  deleteStudent,
+  getAllStudents,
+  updateStudent,
+} from "./apis/students.api";
+import CircularProgress from "@mui/material/CircularProgress";
 
 const initialData: Student[] = [
-  { id: '1', name: 'Nguyễn Văn An', age: 16, grade: '10A1' },
-  { id: '2', name: 'Trần Thị Bình', age: 17, grade: '11B1' },
-  { id: '3', name: 'Lê Văn Cường', age: 15, grade: '10A2' },
+  { id: "1", name: "Nguyễn Văn An", age: 16, grade: "10A1" },
+  { id: "2", name: "Trần Thị Bình", age: 17, grade: "11B1" },
+  { id: "3", name: "Lê Văn Cường", age: 15, grade: "10A2" },
 ];
 
 const App: React.FC = () => {
   const [students, setStudents] = useState<Student[]>(initialData);
   const [openForm, setOpenForm] = useState(false);
-  const [editing, setEditing] = useState<Partial<Student> | undefined>(undefined);
+  const [editing, setEditing] = useState<Partial<Student> | undefined>(
+    undefined
+  );
 
   // Search / filter / sort state
-  const [search, setSearch] = useState('');
-  const [gradeFilter, setGradeFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'name' | 'age'>('name');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [search, setSearch] = useState("");
+  const [gradeFilter, setGradeFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"name" | "age">("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  const dispatch = useAppDispatch();
+  const { students: storeStudents, loading } = useAppSelector(
+    (state) => state.student
+  );
+
+  useEffect(() => {
+    dispatch(getAllStudents());
+  }, [dispatch]);
+  console.log("storeStudents: ", storeStudents);
 
   const grades = useMemo(() => {
     const g = Array.from(new Set(students.map((s) => s.grade))).sort();
+    console.log("grades: ", g);
+
     return g;
   }, [students]);
 
@@ -42,8 +64,9 @@ const App: React.FC = () => {
     if (data.id) {
       // update
       setStudents((prev) =>
-        prev.map((p) => (p.id === data.id ? ({ ...p, ...data } as Student) : p)),
+        prev.map((p) => (p.id === data.id ? ({ ...p, ...data } as Student) : p))
       );
+      dispatch(updateStudent(data as Student));
     } else {
       // create
       const id = Date.now().toString();
@@ -51,6 +74,9 @@ const App: React.FC = () => {
         { id, name: data.name, age: data.age, grade: data.grade },
         ...prev,
       ]);
+      dispatch(
+        addStudent({ id, name: data.name, age: data.age, grade: data.grade })
+      );
     }
     setOpenForm(false);
   };
@@ -61,42 +87,43 @@ const App: React.FC = () => {
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm('Xác nhận xóa học sinh?')) return;
-    setStudents((prev) => prev.filter((p) => p.id !== id));
+    if (!confirm("Xác nhận xóa học sinh?")) return;
+    // setStudents((prev) => prev.filter((p) => p.id !== id));
+    dispatch(deleteStudent(id));
   };
 
   const handleClearFilters = () => {
-    setSearch('');
-    setGradeFilter('all');
-    setSortBy('name');
-    setSortDir('asc');
+    setSearch("");
+    setGradeFilter("all");
+    setSortBy("name");
+    setSortDir("asc");
   };
 
   // Selector logic: apply search, filter, sort
   const filteredSorted = useMemo(() => {
-    let out = students.slice();
+    let out = storeStudents.slice();
 
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       out = out.filter((s) => s.name.toLowerCase().includes(q));
     }
 
-    if (gradeFilter !== 'all') {
+    if (gradeFilter !== "all") {
       out = out.filter((s) => s.grade === gradeFilter);
     }
 
     out.sort((a, b) => {
-      if (sortBy === 'name') {
+      if (sortBy === "name") {
         const r = a.name.localeCompare(b.name);
-        return sortDir === 'asc' ? r : -r;
+        return sortDir === "asc" ? r : -r;
       } else {
         const r = a.age - b.age;
-        return sortDir === 'asc' ? r : -r;
+        return sortDir === "asc" ? r : -r;
       }
     });
 
     return out;
-  }, [students, search, gradeFilter, sortBy, sortDir]);
+  }, [storeStudents, search, gradeFilter, sortBy, sortDir]);
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-gray-50 min-h-screen">
@@ -124,11 +151,18 @@ const App: React.FC = () => {
       />
 
       <div className="mt-6">
-        <StudentList
-          students={filteredSorted}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-        />
+        {loading && (
+          <div className="flex justify-center py-6">
+            <CircularProgress />
+          </div>
+        )}
+        {!loading && (
+          <StudentList
+            students={filteredSorted}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
 
       <StudentForm

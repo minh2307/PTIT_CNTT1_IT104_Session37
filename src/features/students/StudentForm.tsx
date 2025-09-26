@@ -5,75 +5,119 @@ import {
   DialogContent,
   DialogTitle,
   TextField,
-} from '@mui/material';
-import React, { useEffect, useState } from 'react';
-
-import type { Student } from './types';
+} from "@mui/material";
+import React, { useEffect, useState } from "react";
+import type { Student } from "../../types/student.type";
 
 interface Props {
   open: boolean;
   initial?: Partial<Student>;
   onClose: () => void;
-  onSubmit: (data: { id?: string; name: string; age: number; grade: string }) => void;
+  onSubmit: (data: {
+    id?: string;
+    name: string;
+    age: number;
+    grade: string;
+  }) => void;
 }
 
-const StudentForm: React.FC<Props> = ({ open, initial = {}, onClose, onSubmit }) => {
-  const [name, setName] = useState(initial.name ?? '');
+const StudentForm: React.FC<Props> = ({
+  open,
+  initial = {},
+  onClose,
+  onSubmit,
+}) => {
+  const [name, setName] = useState(initial.name ?? "");
   const [age, setAge] = useState(initial.age ?? 16);
-  const [grade, setGrade] = useState(initial.grade ?? '');
+  const [grade, setGrade] = useState(initial.grade ?? "");
+
+  const [errorName, setErrorName] = useState(false);
+  const [errorAge, setErrorAge] = useState(false);
+  const [errorGrade, setErrorGrade] = useState(false);
 
   useEffect(() => {
-    setName(initial.name ?? '');
+    setName(initial.name ?? "");
     setAge(initial.age ?? 16);
-    setGrade(initial.grade ?? '');
+    setGrade(initial.grade ?? "");
+    setErrorName(false);
+    setErrorAge(false);
+    setErrorGrade(false);
   }, [initial, open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+
+    let valid = true;
+
+    if (!name.trim()) {
+      setErrorName(true);
+      valid = false;
+    }
+    if (age <= 0) {
+      setErrorAge(true);
+      valid = false;
+    }
+    if (!grade.trim()) {
+      setErrorGrade(true);
+      valid = false;
+    }
+
+    if (!valid) return;
+
     onSubmit({
       id: initial.id,
       name: name.trim(),
       age: Number(age),
       grade: grade.trim(),
     });
-    // do not close here if you want parent to decide; we'll close after onSubmit in demo
   };
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <form onSubmit={handleSubmit}>
-        <DialogTitle>{initial.id ? 'Edit Student' : 'Add Student'}</DialogTitle>
-        <DialogContent className="flex flex-col gap-[15px] space-y-4 !pt-2">
+        <DialogTitle>{initial.id ? "Edit Student" : "Add Student"}</DialogTitle>
+        <DialogContent className="flex flex-col gap-4 !pt-2">
           <TextField
             label="Name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setErrorName(false);
+            }}
             fullWidth
-            required
             autoFocus
+            error={errorName}
+            helperText={errorName ? "Name không được bỏ trống" : ""}
           />
           <TextField
             label="Age"
             type="number"
             value={age}
-            onChange={(e) => setAge(Number(e.target.value))}
+            onChange={(e) => {
+              setAge(Number(e.target.value));
+              setErrorAge(false);
+            }}
             fullWidth
-            inputProps={{ min: 1 }}
+            error={errorAge}
+            helperText={errorAge ? "Age không được bỏ trống" : ""}
           />
           <TextField
             label="Grade"
             value={grade}
-            onChange={(e) => setGrade(e.target.value)}
+            onChange={(e) => {
+              setGrade(e.target.value);
+              setErrorGrade(false);
+            }}
             fullWidth
-            placeholder="e.g. 10A1"
+            error={errorGrade}
+            helperText={errorGrade ? "Grade không được bỏ trống" : ""}
           />
         </DialogContent>
 
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="contained" color="primary">
-            {initial.id ? 'Save' : 'Add'}
+            {initial.id ? "Save" : "Add"}
           </Button>
         </DialogActions>
       </form>
